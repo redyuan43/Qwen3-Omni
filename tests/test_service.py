@@ -56,6 +56,16 @@ def test_service_builds_request_and_parses_text_audio_response() -> None:
     assert upstream.last_messages[1]["content"][0]["type"] == "image_url"
 
 
+def test_service_overrides_max_tokens_when_requested() -> None:
+    upstream = FakeUpstream({"id": "req-789", "choices": [{"message": {"content": "ok"}}]})
+    service = QwenOmniService(settings=load_settings(), upstream=upstream)
+
+    response = service.infer(prompt="Summarize.", media_inputs=[], output_modalities="text", max_tokens=512)
+
+    assert response.text == "ok"
+    assert upstream.last_max_tokens == 512
+
+
 def test_service_warns_when_requested_audio_is_missing() -> None:
     upstream = FakeUpstream({"id": "req-456", "choices": [{"message": {"content": "text only"}}]})
     service = QwenOmniService(settings=load_settings(), upstream=upstream)

@@ -87,10 +87,28 @@
 
 ## 启动服务
 
-启动整栈：
+首次初始化或缺环境时启动整栈：
 
 ```bash
 ./scripts/start_stack.sh
+```
+
+日常只启动现有 Omni 后台服务：
+
+```bash
+./scripts/start_runtime_services.sh
+```
+
+EMEET 前端以前台方式运行：
+
+```bash
+./scripts/run_emeet_frontend.sh
+```
+
+桌面陪伴 daemon 以前台方式运行：
+
+```bash
+./scripts/run_desktop_assistant.sh
 ```
 
 分开启动：
@@ -98,6 +116,23 @@
 ```bash
 ./scripts/start_model_server.sh
 ./scripts/start_api_server.sh
+```
+
+说明：
+
+- `start_stack.sh` 现在默认优先复用现有 `.venv`，只有环境缺失时才会触发 `bootstrap_env.sh`
+- `start_runtime_services.sh` 永远不会重装环境，只会启动已有的模型服务和 wrapper
+- 桌面助手联调建议使用 `start_runtime_services.sh`，再单独启动 `EMEET` 侧前端和桌面陪伴 daemon
+
+桌面陪伴常用命令：
+
+```bash
+./.venv/bin/ai-desktop-assistant status
+./.venv/bin/ai-desktop-assistant ask-desk --prompt '请描述当前桌面' --capture-frame
+./.venv/bin/ai-desktop-assistant note --text '记一下，下午继续验证 PTZ 节流'
+./.venv/bin/ai-desktop-assistant resume
+./.venv/bin/ai-desktop-assistant summarize
+./.venv/bin/ai-desktop-assistant clear-day --yes
 ```
 
 停止与重启：

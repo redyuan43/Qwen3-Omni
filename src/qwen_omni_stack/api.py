@@ -64,6 +64,7 @@ def create_app(
     async def infer(
         prompt: Annotated[str, Form(...)],
         output_modalities: Annotated[str, Form()] = "text",
+        max_tokens: Annotated[int | None, Form()] = None,
         current_service: QwenOmniService = Depends(get_service),
         audio: UploadFile | None = File(default=None),
         image: UploadFile | None = File(default=None),
@@ -93,6 +94,7 @@ def create_app(
                 prompt=prompt,
                 media_inputs=media_inputs,
                 output_modalities=output_modalities,
+                max_tokens=max_tokens,
             )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc

@@ -12,7 +12,9 @@ var/runtime.env
 var/bootstrap-constraints.txt
 var/logs/
 var/pids/
+var/desktop_assistant/
 var/outputs/*
 !var/outputs/.gitkeep
 var/samples/*
 !var/samples/.gitkeep
+.codex/

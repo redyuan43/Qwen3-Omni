@@ -4,10 +4,38 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VENV_DIR="$ROOT_DIR/.venv"
 RUNTIME_ENV_FILE="$ROOT_DIR/var/runtime.env"
+BOOTSTRAP_MODE="${QWEN_OMNI_BOOTSTRAP_MODE:-auto}"
 
 "$ROOT_DIR/scripts/preflight.sh"
-"$ROOT_DIR/scripts/bootstrap_env.sh"
 "$ROOT_DIR/scripts/download_sample_assets.sh"
+
+needs_bootstrap() {
+  [[ ! -x "$VENV_DIR/bin/python" ]] && return 0
+  [[ ! -x "$VENV_DIR/bin/vllm" ]] && return 0
+  [[ ! -x "$VENV_DIR/bin/uvicorn" ]] && return 0
+  [[ ! -f "$RUNTIME_ENV_FILE" ]] && return 0
+  return 1
+}
+
+case "$BOOTSTRAP_MODE" in
+  always)
+    "$ROOT_DIR/scripts/bootstrap_env.sh"
+    ;;
+  never)
+    ;;
+  auto)
+    if needs_bootstrap; then
+      "$ROOT_DIR/scripts/bootstrap_env.sh"
+    else
+      echo "Using existing Omni environment from $VENV_DIR"
+    fi
+    ;;
+  *)
+    echo "Unsupported QWEN_OMNI_BOOTSTRAP_MODE: $BOOTSTRAP_MODE" >&2
+    echo "Expected one of: auto, always, never" >&2
+    exit 1
+    ;;
+esac
 
 if [[ -f "$RUNTIME_ENV_FILE" ]]; then
   # shellcheck disable=SC1090

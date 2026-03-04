@@ -129,6 +129,7 @@ class QwenOmniService:
         prompt: str,
         media_inputs: list[MediaInput],
         output_modalities: str | None,
+        max_tokens: int | None = None,
     ) -> InferenceResponse:
         requested_output, upstream_modalities = parse_output_modalities(output_modalities)
         messages = [
@@ -144,7 +145,7 @@ class QwenOmniService:
         raw = self._upstream.infer(
             messages=messages,
             modalities=upstream_modalities,
-            max_tokens=self._settings.default_max_tokens,
+            max_tokens=max_tokens if max_tokens is not None else self._settings.default_max_tokens,
         )
         parsed = parse_upstream_response(raw, requested_output=requested_output)
         return InferenceResponse(

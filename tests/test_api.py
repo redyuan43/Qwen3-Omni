@@ -15,8 +15,8 @@ class FakeService:
     def ready(self) -> bool:
         return True
 
-    def infer(self, *, prompt, media_inputs, output_modalities):
-        self.calls.append((prompt, media_inputs, output_modalities))
+    def infer(self, *, prompt, media_inputs, output_modalities, max_tokens=None):
+        self.calls.append((prompt, media_inputs, output_modalities, max_tokens))
         return InferenceResponse(
             request_id="req-1",
             model=load_settings().model_name,
@@ -61,6 +61,21 @@ def test_infer_accepts_multipart_media() -> None:
     assert response.json()["text"] == "ok"
     assert service.calls[0][2] == "text"
     assert service.calls[0][1][0].modality == "image"
+    assert service.calls[0][3] is None
+
+
+def test_infer_accepts_max_tokens_override() -> None:
+    service = FakeService()
+    app = create_app(settings=load_settings(), service=service)
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/v1/infer",
+        data={"prompt": "Summarize this.", "output_modalities": "text", "max_tokens": "512"},
+    )
+
+    assert response.status_code == 200
+    assert service.calls[0][3] == 512
 
 
 def test_infer_rejects_wrong_extension() -> None:
