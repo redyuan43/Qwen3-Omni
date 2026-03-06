@@ -68,6 +68,9 @@ class AssistantOrchestrator:
             pass
         return str(audio_path.relative_to(self.settings.root_dir))
 
+    def speak_text(self, text: str, *, day: str | None = None) -> str | None:
+        return self._maybe_speak(text, day=day)
+
     def _record_interaction(
         self,
         *,
@@ -219,6 +222,43 @@ class AssistantOrchestrator:
         self.session_store.add_interaction(record, session=session)
         self.session_store.append_event("manual_resume", {"text": response_text}, day=session.date)
         return record
+
+    def build_status_text(self) -> str:
+        runtime = self.runtime_store.load()
+        session = self.session_store.load_today()
+        pending_notes = sum(1 for note in session.notes if note.needs_confirmation)
+        return (
+            f"当前状态是 {runtime.status}。"
+            f"在位状态是 {runtime.presence_state.value}。"
+            f"今天记录了 {len(session.notes)} 条笔记。"
+            f"待确认笔记 {pending_notes} 条。"
+        )
+
+    def record_open_chat_turn(self, *, user_text: str, reply: str) -> InteractionRecord:
+        session = self.session_store.load_today()
+        record = self._record_interaction(
+            kind=InteractionKind.OPEN_CHAT_TURN,
+            prompt=user_text,
+            response_text=reply,
+        )
+        self.session_store.add_interaction(record, session=session)
+        self.session_store.append_event("open_chat_turn", {"user_text": user_text, "reply": reply}, day=session.date)
+        return record
+
+    def open_chat_reply(
+        self,
+        *,
+        user_text: str,
+        conversation_context: str,
+        speak: bool | None = None,
+    ) -> str:
+        self.ensure_ready()
+        reply = self.qwen_client.infer_open_chat_reply(user_text=user_text, conversation_context=conversation_context)
+        self.record_open_chat_turn(user_text=user_text, reply=reply)
+        should_speak = self.settings.speak_responses if speak is None else speak
+        if should_speak:
+            self._maybe_speak(reply, day=self.session_store.load_today().date)
+        return reply
 
     def capture_note_from_text(self, text: str, *, speak: bool | None = None) -> NoteEntry:
         self.ensure_ready()

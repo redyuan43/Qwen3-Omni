@@ -39,4 +39,38 @@ def build_daily_summary_prompt(context_text: str) -> str:
 
 
 def build_speak_text_prompt(text: str) -> str:
-    return text.strip()
+    cleaned = " ".join(text.strip().split())
+    return (
+        "请直接朗读下面这段文字，不要添加、不要解释、不要改写，也不要补充任何额外内容。"
+        "只输出对应语音。\n"
+        f"朗读文本：{cleaned}"
+    )
+
+
+def build_transcribe_prompt() -> str:
+    return (
+        "Transcribe the attached audio into plain text.\n"
+        "Return only the transcript text. Do not add commentary."
+    )
+
+
+def build_intent_router_prompt(transcript: str, *, conversation_active: bool) -> str:
+    return (
+        "You are a local desktop voice router.\n"
+        "Classify the user's utterance into one intent and return strict JSON only.\n"
+        "Valid intents: note_capture, desk_question, resume_context, daily_summary, open_chat, control_command, status_query, unknown.\n"
+        "Return keys: intent, confidence, reply_mode, normalized_text, reason.\n"
+        "reply_mode must be direct or needs_followup.\n"
+        f"Conversation active: {str(conversation_active).lower()}\n"
+        f"Utterance:\n{transcript.strip()}"
+    )
+
+
+def build_open_chat_prompt(*, conversation_context: str, user_text: str) -> str:
+    return (
+        "You are Omni, a concise local desktop work assistant.\n"
+        "Reply in at most 4 short sentences. Stay task-oriented.\n"
+        "Ask a follow-up question only if required to continue the task.\n"
+        f"Conversation context:\n{conversation_context.strip()}\n"
+        f"User message:\n{user_text.strip()}"
+    )

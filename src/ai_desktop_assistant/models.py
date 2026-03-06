@@ -17,12 +17,33 @@ class InteractionKind(str, Enum):
     DESK_QA = "desk_qa"
     DAILY_SUMMARY = "daily_summary"
     REMINDER = "reminder"
+    OPEN_CHAT_TURN = "open_chat_turn"
+    WAKE_EVENT = "wake_event"
+    VOICE_COMMAND = "voice_command"
+    CONVERSATION_SUMMARY = "conversation_summary"
 
 
 class PresenceState(str, Enum):
     ABSENT = "absent"
     PRESENT = "present"
     RETURNED = "returned"
+
+
+class WakeState(str, Enum):
+    SLEEPING = "sleeping"
+    LISTENING_FOR_COMMAND = "listening_for_command"
+    IN_CONVERSATION = "in_conversation"
+
+
+class IntentKind(str, Enum):
+    NOTE_CAPTURE = "note_capture"
+    DESK_QUESTION = "desk_question"
+    RESUME_CONTEXT = "resume_context"
+    DAILY_SUMMARY = "daily_summary"
+    OPEN_CHAT = "open_chat"
+    CONTROL_COMMAND = "control_command"
+    STATUS_QUERY = "status_query"
+    UNKNOWN = "unknown"
 
 
 class NoteEntry(BaseModel):
@@ -99,3 +120,28 @@ class PresenceSnapshot(BaseModel):
     ratio: float | None = None
     tracking_state: str | None = None
     last_error: str | None = None
+
+
+class ConversationTurn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: str
+    text: str
+    source: str = "audio"
+    created_at: float
+
+
+class VoiceRuntimeState(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: str = "idle"
+    wake_state: WakeState = WakeState.SLEEPING
+    voice_enabled: bool = True
+    wake_word_enabled: bool = True
+    open_chat_enabled: bool = True
+    last_heard_at: float | None = None
+    last_wake_at: float | None = None
+    last_intent: IntentKind | None = None
+    last_transcript: str | None = None
+    last_error: str | None = None
+    updated_at: float

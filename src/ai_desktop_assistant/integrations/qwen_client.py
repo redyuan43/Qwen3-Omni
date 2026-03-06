@@ -9,9 +9,12 @@ import httpx
 from ai_desktop_assistant.prompts import (
     build_daily_summary_prompt,
     build_desk_qa_prompt,
+    build_intent_router_prompt,
     build_note_prompt,
+    build_open_chat_prompt,
     build_return_summary_prompt,
     build_speak_text_prompt,
+    build_transcribe_prompt,
 )
 from qwen_omni_stack.media import resolve_mime_type
 from qwen_omni_stack.schemas import InferenceResponse
@@ -103,6 +106,28 @@ class QwenOmniClient:
         output_path.write_bytes(b64decode(payload.audio.base64))
         return output_path
 
+    def infer_audio_from_prompt(
+        self,
+        prompt: str,
+        *,
+        output_path: Path,
+        audio_path: Path | None = None,
+        image_path: Path | None = None,
+        max_tokens: int | None = None,
+    ) -> Path:
+        payload = self._infer(
+            prompt=prompt,
+            audio_path=audio_path,
+            image_path=image_path,
+            output_modalities="audio",
+            max_tokens=max_tokens,
+        )
+        if payload.audio is None:
+            raise QwenClientError("Wrapper response did not include audio content")
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_bytes(b64decode(payload.audio.base64))
+        return output_path
+
     def _parse_json_response(self, text: str) -> dict:
         try:
             return json.loads(_strip_code_fence(text))
@@ -128,3 +153,34 @@ class QwenOmniClient:
 
     def infer_daily_summary(self, context_text: str) -> dict:
         return self._parse_json_response(self.infer_text(build_daily_summary_prompt(context_text), max_tokens=512))
+
+    def transcribe_audio(self, audio_path: Path) -> str:
+        return self.infer_text(build_transcribe_prompt(), audio_path=audio_path, max_tokens=160)
+
+    def classify_intent(self, transcript: str, *, conversation_active: bool) -> dict:
+        text = self.infer_text(
+            build_intent_router_prompt(transcript, conversation_active=conversation_active),
+            max_tokens=192,
+        )
+        return self._parse_json_response(text)
+
+    def infer_open_chat_reply(self, *, user_text: str, conversation_context: str) -> str:
+        return self.infer_text(
+            build_open_chat_prompt(conversation_context=conversation_context, user_text=user_text),
+            max_tokens=192,
+        )
+
+    def infer_open_chat_audio(
+        self,
+        *,
+        user_text: str,
+        conversation_context: str,
+        output_path: Path,
+        audio_path: Path | None = None,
+    ) -> Path:
+        return self.infer_audio_from_prompt(
+            build_open_chat_prompt(conversation_context=conversation_context, user_text=user_text),
+            output_path=output_path,
+            audio_path=audio_path,
+            max_tokens=192,
+        )

@@ -3,7 +3,7 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from ai_desktop_assistant.cli import app
-from ai_desktop_assistant.models import DailySummary
+from ai_desktop_assistant.models import DailySummary, VoiceRuntimeState
 
 
 runner = CliRunner()
@@ -71,6 +71,32 @@ class FakeBridgeClient:
         return None
 
 
+class FakeVoiceRuntime:
+    last_settings = None
+
+    def __init__(self, settings) -> None:
+        self.settings = settings
+        type(self).last_settings = settings
+
+    def run(self) -> None:
+        return None
+
+    def close(self) -> None:
+        return None
+
+
+class FakeVoiceChatRuntime(FakeVoiceRuntime):
+    pass
+
+
+class FakeVoiceRuntimeStore:
+    def __init__(self, path) -> None:
+        self.path = path
+
+    def load(self) -> VoiceRuntimeState:
+        return VoiceRuntimeState(updated_at=1.0)
+
+
 def test_note_command_with_text(monkeypatch) -> None:
     monkeypatch.setattr("ai_desktop_assistant.cli.AssistantOrchestrator", FakeOrchestrator)
     result = runner.invoke(app, ["note", "--text", "remember this", "--no-speak"])
@@ -114,3 +140,31 @@ def test_clear_day_command(monkeypatch) -> None:
     result = runner.invoke(app, ["clear-day", "--yes"])
     assert result.exit_code == 0
     assert "2026-03-04" in result.stdout
+
+
+def test_voice_status_command(monkeypatch) -> None:
+    monkeypatch.setattr("ai_desktop_assistant.cli.VoiceRuntimeStateStore", FakeVoiceRuntimeStore)
+    result = runner.invoke(app, ["voice-status"])
+    assert result.exit_code == 0
+    assert '"status"' in result.stdout
+
+
+def test_voice_run_command(monkeypatch) -> None:
+    monkeypatch.setattr("ai_desktop_assistant.cli.VoiceAssistantRuntime", FakeVoiceRuntime)
+    result = runner.invoke(app, ["voice-run", "--mute"])
+    assert result.exit_code == 0
+    assert FakeVoiceRuntime.last_settings.voice_input_mode == "vad"
+
+
+def test_voice_chat_command(monkeypatch) -> None:
+    monkeypatch.setattr("ai_desktop_assistant.cli.VoiceChatRuntime", FakeVoiceChatRuntime)
+    result = runner.invoke(app, ["voice-chat", "--mute"])
+    assert result.exit_code == 0
+    assert FakeVoiceChatRuntime.last_settings.voice_input_mode == "caps_hold"
+
+
+def test_voice_chat_command_can_fallback_to_vad(monkeypatch) -> None:
+    monkeypatch.setattr("ai_desktop_assistant.cli.VoiceChatRuntime", FakeVoiceChatRuntime)
+    result = runner.invoke(app, ["voice-chat", "--mute", "--input-mode", "vad"])
+    assert result.exit_code == 0
+    assert FakeVoiceChatRuntime.last_settings.voice_input_mode == "vad"

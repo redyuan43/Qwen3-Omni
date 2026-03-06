@@ -13,6 +13,7 @@ var/bootstrap-constraints.txt
 var/logs/
 var/pids/
 var/desktop_assistant/
+var/voice_selfcheck/
 var/outputs/*
 !var/outputs/.gitkeep
 var/samples/*

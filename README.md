@@ -111,6 +111,24 @@ EMEET 前端以前台方式运行：
 ./scripts/run_desktop_assistant.sh
 ```
 
+纯语音常驻对话以前台方式运行：
+
+```bash
+./scripts/run_voice_chat.sh
+```
+
+纯语音一键重启并启动：
+
+```bash
+./scripts/restart_backend_and_run_voice_chat.sh
+```
+
+纯语音一键自检并启动：
+
+```bash
+./scripts/restart_backend_selfcheck_and_run_voice_chat.sh
+```
+
 分开启动：
 
 ```bash
@@ -127,12 +145,31 @@ EMEET 前端以前台方式运行：
 桌面陪伴常用命令：
 
 ```bash
+cd /home/dgx/github/Qwen3-Omni
+./scripts/restart_backend_selfcheck_and_run_voice_chat.sh
+
 ./.venv/bin/ai-desktop-assistant status
 ./.venv/bin/ai-desktop-assistant ask-desk --prompt '请描述当前桌面' --capture-frame
 ./.venv/bin/ai-desktop-assistant note --text '记一下，下午继续验证 PTZ 节流'
 ./.venv/bin/ai-desktop-assistant resume
 ./.venv/bin/ai-desktop-assistant summarize
 ./.venv/bin/ai-desktop-assistant clear-day --yes
+./.venv/bin/ai-desktop-assistant voice-chat
+./.venv/bin/ai-desktop-assistant voice-chat --input-mode vad
+```
+
+`voice-chat` 现在默认是 `CapsLock` 按住说话：
+
+- 短按 `CapsLock` 仍然保留普通大小写切换
+- 长按超过约 `300ms` 开始录音，松手后提交给 Omni
+- Omni 播报时，只有再次长按 `CapsLock` 才会打断当前回复
+- 如果你要回退到旧的 VAD 模式，用 `--input-mode vad`
+
+推荐的一键真机启动方式：
+
+```bash
+cd /home/dgx/github/Qwen3-Omni
+./scripts/restart_backend_selfcheck_and_run_voice_chat.sh
 ```
 
 停止与重启：

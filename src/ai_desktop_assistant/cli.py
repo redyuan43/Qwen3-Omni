@@ -11,6 +11,8 @@ from ai_desktop_assistant.config import AssistantSettings
 from ai_desktop_assistant.integrations.emeet_bridge_client import EmeetBridgeClient, EmeetBridgeError
 from ai_desktop_assistant.orchestrator import AssistantOrchestrator
 from ai_desktop_assistant.runtime_state import RuntimeStateStore
+from ai_desktop_assistant.voice_runtime import VoiceAssistantRuntime, VoiceChatRuntime
+from ai_desktop_assistant.voice_runtime_state import VoiceRuntimeStateStore
 
 
 app = typer.Typer(help="AI Desktop Assistant CLI.", no_args_is_help=True)
@@ -25,6 +27,7 @@ def _build_settings(
     rec_model_path: Path | None = None,
     speak_responses: bool | None = None,
     dry_run_ptz: bool | None = None,
+    voice_input_mode: str | None = None,
 ) -> AssistantSettings:
     settings = AssistantSettings.from_env(
         capture_device=capture_device,
@@ -34,6 +37,7 @@ def _build_settings(
         rec_model_path=rec_model_path,
         speak_responses=speak_responses,
         dry_run_ptz=dry_run_ptz,
+        voice_input_mode=voice_input_mode,
     )
     return settings
 
@@ -70,6 +74,7 @@ def run(
 def status() -> None:
     settings = AssistantSettings.from_env()
     runtime = RuntimeStateStore(settings.runtime_path).load()
+    voice_runtime = VoiceRuntimeStateStore(settings.voice_runtime_path).load()
     bridge = EmeetBridgeClient(base_url=settings.emeet_bridge_url)
     try:
         try:
@@ -78,7 +83,12 @@ def status() -> None:
             bridge_payload = {"status": "error", "detail": str(exc), "url": settings.emeet_bridge_url}
     finally:
         bridge.close()
-    typer.echo(json.dumps({"runtime": runtime.model_dump(mode="json"), "bridge": bridge_payload}, indent=2))
+    typer.echo(
+        json.dumps(
+            {"runtime": runtime.model_dump(mode="json"), "voice_runtime": voice_runtime.model_dump(mode="json"), "bridge": bridge_payload},
+            indent=2,
+        )
+    )
 
 
 @app.command()
@@ -160,6 +170,43 @@ def clear_day(yes: bool = typer.Option(False, "--yes", help="Confirm clearing to
         typer.echo(json.dumps(result, indent=2))
     finally:
         orchestrator.close()
+
+
+@app.command("voice-run")
+def voice_run(
+    mute: bool = typer.Option(False, "--mute"),
+    input_mode: str = typer.Option("vad", "--input-mode"),
+) -> None:
+    settings = _build_settings(speak_responses=not mute, voice_input_mode=input_mode)
+    runtime = VoiceAssistantRuntime(settings)
+    try:
+        runtime.run()
+    except KeyboardInterrupt:
+        typer.echo("Stopping voice assistant.")
+    finally:
+        runtime.close()
+
+
+@app.command("voice-chat")
+def voice_chat(
+    mute: bool = typer.Option(False, "--mute"),
+    input_mode: str = typer.Option("caps_hold", "--input-mode"),
+) -> None:
+    settings = _build_settings(speak_responses=not mute, voice_input_mode=input_mode)
+    runtime = VoiceChatRuntime(settings)
+    try:
+        runtime.run()
+    except KeyboardInterrupt:
+        typer.echo("Stopping voice chat.")
+    finally:
+        runtime.close()
+
+
+@app.command("voice-status")
+def voice_status() -> None:
+    settings = AssistantSettings.from_env()
+    state = VoiceRuntimeStateStore(settings.voice_runtime_path).load()
+    typer.echo(state.model_dump_json(indent=2))
 
 
 def main() -> None:

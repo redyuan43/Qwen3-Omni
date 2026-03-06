@@ -23,6 +23,8 @@ dev = [
   "pytest>=8.3,<9.0",
 ]
 desktop_assistant = [
+  "pynput>=1.7,<2.0",
+  "keyboard>=0.13,<1.0",
   "sounddevice==0.5.5",
 ]
 

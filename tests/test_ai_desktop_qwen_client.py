@@ -71,6 +71,8 @@ def test_qwen_client_writes_audio(tmp_path: Path) -> None:
     output = qwen.infer_audio("hello", output_path=tmp_path / "speech.wav")
     assert output.exists()
     assert output.read_bytes() == b"RIFF"
+    assert "请直接朗读下面这段文字" in client.calls[-1][2]["prompt"]
+    assert "朗读文本：hello" in client.calls[-1][2]["prompt"]
 
 
 def test_qwen_client_uses_larger_budget_for_daily_summary() -> None:
@@ -90,3 +92,30 @@ def test_qwen_client_uses_larger_budget_for_daily_summary() -> None:
     payload = qwen.infer_daily_summary("context")
     assert payload["summary_text"] == "ok"
     assert client.calls[-1][2]["max_tokens"] == "512"
+
+
+def test_qwen_client_writes_open_chat_audio(tmp_path: Path) -> None:
+    client = DummyClient(
+        [
+            {
+                "request_id": "r4",
+                "model": "m",
+                "input_modalities": ["text", "audio"],
+                "output_modalities": ["audio"],
+                "audio": {"mime_type": "audio/wav", "sample_rate_hz": 24000, "base64": "UklGRg=="},
+                "warnings": [],
+            }
+        ]
+    )
+    user_audio = tmp_path / "utterance.wav"
+    user_audio.write_bytes(b"RIFF")
+    qwen = QwenOmniClient(base_url="http://127.0.0.1:8000", client=client)
+    output = qwen.infer_open_chat_audio(
+        user_text="下一步做什么",
+        conversation_context="Recent conversation:\n- user: 先看电源",
+        output_path=tmp_path / "reply.wav",
+        audio_path=user_audio,
+    )
+    assert output.exists()
+    assert output.read_bytes() == b"RIFF"
+    assert "User message" in client.calls[-1][2]["prompt"]

@@ -40,7 +40,7 @@ class SessionStore:
     def save_session(self, session: SessionState) -> SessionState:
         path = self._session_path(session.date)
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_path = path.with_suffix(".tmp")
+        tmp_path = path.with_name(f"{path.name}.{uuid4().hex}.tmp")
         tmp_path.write_text(session.model_dump_json(indent=2) + "\n", encoding="utf-8")
         tmp_path.replace(path)
         return session
@@ -98,6 +98,14 @@ class SessionStore:
             lines.append("Interactions:")
             for record in session.interactions[-5:]:
                 lines.append(f"- [{record.kind.value}] {record.response_text}")
+        return "\n".join(lines)
+
+    def build_conversation_context(self, session: SessionState, turns: list) -> str:
+        lines = [self.build_return_context(session)]
+        if turns:
+            lines.append("Recent conversation:")
+            for turn in turns[-8:]:
+                lines.append(f"- {turn.role}: {turn.text}")
         return "\n".join(lines)
 
     def make_note(

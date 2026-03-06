@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from uuid import uuid4
 import json
 
 from ai_desktop_assistant.models import PresenceState, RuntimeState
@@ -17,7 +18,7 @@ class RuntimeStateStore:
 
     def save(self, state: RuntimeState) -> RuntimeState:
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_path = self._path.with_suffix(".tmp")
+        tmp_path = self._path.with_name(f"{self._path.name}.{uuid4().hex}.tmp")
         tmp_path.write_text(state.model_dump_json(indent=2) + "\n", encoding="utf-8")
         tmp_path.replace(self._path)
         return state
